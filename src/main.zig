@@ -12,9 +12,8 @@ pub fn main() !void {
     const user_input = try stdin.readUntilDelimiter(&buffer, '\n');
 
     if (std.mem.eql(u8, user_input, "exit")) {
-      break;
+      std.process.exit(0);
     }  
       try stdout.print("{s}: not found\n", .{user_input});
     }
-  std.os.exit(0);
 }
