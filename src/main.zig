@@ -16,5 +16,5 @@ pub fn main() !void {
     }  
       try stdout.print("{s}: not found\n", .{user_input});
     }
-  return 0;
+  std.os.exit(0);
 }
