@@ -30,7 +30,7 @@ pub fn main() !void {
       _ = try stdout.write("\n");
     } else if(std.mem.eql(u8, command, "type")) {
       if (std.mem.count(u8, builtin_commands, args) == 1) {
-        try stdout.print("{s} is a shell builtin\n", .{command});
+        try stdout.print("{s} is a shell builtin\n", .{args});
       } else {
         try stdout.print("{s}: not found\n", .{args});
       }
