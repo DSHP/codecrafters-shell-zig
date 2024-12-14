@@ -3,11 +3,9 @@ const std = @import("std");
 const stdout = std.io.getStdOut().writer();
 const Command = enum { echo, exit, type, };
 
-const builtin_commands = "echo exit type";
+const builtin_commands = [_][]const u8 {"echo", "exit", "type"};
 
 pub fn main() !void {
-  // const stdout = std.io.getStdOut().writer();
-    
   while (true) {
     try stdout.print("$ ", .{});
 
@@ -22,28 +20,9 @@ pub fn main() !void {
     if (std.mem.eql(u8, command, "exit")) {
       handleExit(args); 
     } else if (std.mem.eql(u8, command, "echo")) {
-      // _ = try handleEcho(args);
-      try stdout.print("{s}\n", .{args});
+      try handleEcho(args);
     } else if(std.mem.eql(u8, command, "type")) {
-      // handleType(args);
-      if (std.mem.count(u8, builtin_commands, args) == 1) {
-        try stdout.print("{s} is a shell builtin\n", .{args});
-      } 
-      
-      var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
-      defer arena.deinit();
-
-      const env_map = try arena.allocator().create(std.process.EnvMap);
-      env_map.* = try std.process.getEnvMap(arena.allocator());
-      // defer env_map.deinit();
-
-      const path = env_map.get("PATH") orelse undefined;
-
-      if (path.len > 0) {
-        try stdout.print("{s} is {s}\n", .{args, path}); 
-      } else {
-        try stdout.print("{s}: not found\n", .{args});
-      }
+      try handleType(args);
     } else {
       try stdout.print("{s}: not found\n", .{user_input});
     }
@@ -58,27 +37,40 @@ fn handleExit(args: []const u8) void {
 }
 
 fn handleEcho(args: []const u8) !void {
-  try stdout.print("{s}\n", args);
+  return try stdout.print("{s}\n", .{args});
 }
 
 fn handleType(args: []const u8) !void {
-  if (std.mem.count(u8, builtin_commands, args) == 1) {
-    try stdout.print("{s} is a shell builtin\n", .{args});
-    return;
-  } 
-    
-  var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
-  defer arena.deinit();
-
-  const env_map = try arena.allocator().create(std.process.EnvMap);
-  env_map.* = try std.process.getEnvMap(arena.allocator());
-  // defer env_map.deinit();
-
-  const path = env_map.get("PATH") orelse undefined;
-
-  if (path != undefined) {
-    try stdout.print("{s} is {s}", .{args, path});  
+  for (builtin_commands) |command| {
+    if (std.mem.eql(u8, command, args)) {
+      try stdout.print("{s} is a shell builtin\n", .{args});
+      return;
+    }
+  }
+  
+  var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+  const alloc = gpa.allocator();
+  
+  const path = try findPath(alloc, args);
+  if (path) |p| {
+    try stdout.print("{s} is {s}\n", .{args, p}); 
   } else {
     try stdout.print("{s}: not found\n", .{args});
   }
+}
+
+fn findPath(alloc: std.mem.Allocator, name: []const u8) !?[]const u8 {
+  const path = std.posix.getenv("PATH") orelse "";
+  var iter = std.mem.tokenizeScalar(u8, path, ':');
+
+  while (iter.next()) |dir| {
+    const full_path = try std.fs.path.join(alloc, &[_][]const u8{dir, name});
+
+    if (std.fs.cwd().access(full_path, std.fs.File.OpenFlags{})) {
+      return full_path;
+    } else |_| {}
+
+    defer alloc.free(full_path);
+  }
+  return null; 
 }
