@@ -23,8 +23,12 @@ pub fn main() !void {
       try handleEcho(args);
     } else if(std.mem.eql(u8, command, "type")) {
       try handleType(args);
+    } else if (try isExecuteable(args)) {
+      const argv = [_][]u8{user_input};
+      var child = std.process.Child.init(&argv, std.heap.page_allocator);
+      _ = try child.spawnAndWait();
     } else {
-      try stdout.print("{s}: not found\n", .{user_input});
+      try stdout.print("{s}: command not found\n", .{command});
     }
   }
 }
@@ -73,4 +77,14 @@ fn findPath(alloc: std.mem.Allocator, name: []const u8) !?[]const u8 {
     defer alloc.free(full_path);
   }
   return null; 
+}
+
+fn isExecuteable(args: []const u8) !bool {
+  const path = try findPath(std.heap.page_allocator, args);
+  if (path) |p| {
+    if (p.len != 0) {
+      return true;
+    } 
+  }
+  return false;
 }
