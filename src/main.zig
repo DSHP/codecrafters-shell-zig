@@ -23,9 +23,17 @@ pub fn main() !void {
       try handleEcho(args);
     } else if(std.mem.eql(u8, command, "type")) {
       try handleType(args);
-    } else if (try isExecuteable(args)) {
-      const argv = [_][]u8{user_input};
-      var child = std.process.Child.init(&argv, std.heap.page_allocator);
+    } else if (try isExecuteable(command)) {
+      var cmd = std.ArrayList([]const u8).init(std.heap.page_allocator);
+      defer cmd.deinit();
+
+      try cmd.append(command);
+      
+      while (inputs.next()) |arg| {
+        try cmd.append(arg);
+      }
+
+      var child = std.process.Child.init(cmd.items, std.heap.page_allocator);
       _ = try child.spawnAndWait();
     } else {
       try stdout.print("{s}: command not found\n", .{command});
