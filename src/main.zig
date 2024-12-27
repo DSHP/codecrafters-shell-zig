@@ -3,7 +3,8 @@ const std = @import("std");
 const stdout = std.io.getStdOut().writer();
 const Command = enum { echo, exit, type, };
 
-const builtin_commands = [_][]const u8 {"echo", "exit", "type", "pwd"};
+// TODO: Turn this into Enum
+const builtin_commands = [_][]const u8 {"echo", "exit", "type", "pwd", "cd"};
 
 pub fn main() !void {
   while (true) {
@@ -21,10 +22,12 @@ pub fn main() !void {
       handleExit(args); 
     } else if (std.mem.eql(u8, command, "echo")) {
       try handleEcho(args);
-    } else if(std.mem.eql(u8, command, "type")) {
+    } else if (std.mem.eql(u8, command, "type")) {
       try handleType(args);
-    } else if(std.mem.eql(u8, command, "pwd")) {
+    } else if (std.mem.eql(u8, command, "pwd")) {
       try handlePwd();
+    } else if (std.mem.eql(u8, command, "cd")) { 
+      
     } else if (try isExecuteable(command)) {
       var cmd = std.ArrayList([]const u8).init(std.heap.page_allocator);
       defer cmd.deinit();
@@ -76,6 +79,17 @@ fn handleType(args: []const u8) !void {
 fn handlePwd() !void {
   const path = try std.fs.cwd().realpathAlloc(std.heap.page_allocator, ".");
   try stdout.print("{s}\n", .{path});
+}
+
+fn handleCd(path: []const u8) !void {
+  var dir = std.fs.cwd().openDir(path, .{}) catch {
+    stdout.print("cd: {s}: No such file or directory\n", .{path});
+  };
+  defer dir.close();
+
+  try dir.setAsCwd();
+
+  // stdout.print("{s}\n", .{path});
 }
 
 fn findPath(alloc: std.mem.Allocator, name: []const u8) !?[]const u8 {
