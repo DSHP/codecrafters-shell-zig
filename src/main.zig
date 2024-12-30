@@ -27,7 +27,7 @@ pub fn main() !void {
     } else if (std.mem.eql(u8, command, "pwd")) {
       try handlePwd();
     } else if (std.mem.eql(u8, command, "cd")) { 
-      
+      try handleCd(args);      
     } else if (try isExecuteable(command)) {
       var cmd = std.ArrayList([]const u8).init(std.heap.page_allocator);
       defer cmd.deinit();
@@ -83,13 +83,12 @@ fn handlePwd() !void {
 
 fn handleCd(path: []const u8) !void {
   var dir = std.fs.cwd().openDir(path, .{}) catch {
-    stdout.print("cd: {s}: No such file or directory\n", .{path});
+    try stdout.print("cd: {s}: No such file or directory\n", .{path});
+    return;
   };
   defer dir.close();
 
   try dir.setAsCwd();
-
-  // stdout.print("{s}\n", .{path});
 }
 
 fn findPath(alloc: std.mem.Allocator, name: []const u8) !?[]const u8 {
