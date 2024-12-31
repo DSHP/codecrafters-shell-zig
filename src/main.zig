@@ -81,7 +81,12 @@ fn handlePwd() !void {
   try stdout.print("{s}\n", .{path});
 }
 
-fn handleCd(path: []const u8) !void {
+fn handleCd(arg: []const u8) !void {
+  const path = if (std.mem.eql(u8, arg, "~")) 
+    std.posix.getenv("HOME") orelse unreachable
+  else
+    arg;
+  
   var dir = std.fs.cwd().openDir(path, .{}) catch {
     try stdout.print("cd: {s}: No such file or directory\n", .{path});
     return;
